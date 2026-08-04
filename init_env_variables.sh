@@ -21,5 +21,11 @@ CAMERA_CONFIG="{
     cam_right_wrist: {type: intelrealsense, serial_number_or_name: "218622271135", width: 640, height: 480, fps: 30},
     }"
 
+CAMERA_CONFIG_DEPTH="{
+    cam_high: {type: intelrealsense, serial_number_or_name: "218622275251", width: 640, height: 480, fps: 30, use_depth: true},
+    cam_left_wrist: {type: intelrealsense, serial_number_or_name: "130322272903", width: 640, height: 480, fps: 30, use_depth: true},
+    cam_right_wrist: {type: intelrealsense, serial_number_or_name: "218622271135", width: 640, height: 480, fps: 30, use_depth: true},
+    }"
+
 # Hugging Face user
 HF_USER=$(uvx hf auth whoami --format quiet)
