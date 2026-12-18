@@ -120,6 +120,50 @@ uv run lerobot-train \
 --policy.repo_id=${HF_USER}/act_pnp-blcb-1p1o \
 --wandb.enable=false
 ```
+### Training on Unity Cluster
+
+Default sbatch parameters:
+```
+--job-name=lerobot_train                # Override per run with: sbatch --job-name=...
+--partition=gpu                         # Standard non-preemptible GPU queue
+--nodes=1                               # Single-node training
+--ntasks=1                              # Single Python process
+--cpus-per-task=8                       # Match > num_workers (8 CPUs for 6 workers)
+--mem=48G                               # Host CPU RAM (not GPU VRAM); tune via `seff`
+--time=08:00:00                         # Wall-clock limit (D-HH:MM:SS)
+--output=/work/pi_yourpi/%u/logs/%x_%j.out
+--error=/work/pi_yourpi/%u/logs/%x_%j.err
+--gpus=1                                # Or override with: --gpus=a100:1 / --gpus=l40s:1
+--constraint="sm_80&vram40"             # Ampere+ (for cu128) with >=40GB VRAM
+```
+
+Default lerobot training parameters in sbatch file:
+```bash
+--dataset.repo_id="${HF_USER}/${ds_name}"
+--output_dir="outputs/train/${pol_name}"
+--job_name="${pol_name}"
+--policy.device=cuda
+--num_workers=6
+--wandb.enable=false
+--policy.push_to_hub=false
+```
+
+Recommended settings for job benchmarking (200 steps) (example dataset: acbag-slidelift-pick):
+```bash
+export ds_name="acbag-slidelift-pick"
+export pol_name="act_${ds_name}_200"
+sbatch \
+--job-name="${pol_name}" \
+--partition=gpu-preepmt-highvram \
+--qos=short \
+--time=00:30:00 \
+--gpus=a100:1 \
+slurm/train_single.sbatch \
+--policy.type=act \
+--batch_size=8 \
+--steps=200 \
+--save_freq=100
+```
 
 ## Policy Inference
 ```bash

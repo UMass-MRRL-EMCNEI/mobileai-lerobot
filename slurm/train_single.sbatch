@@ -2,18 +2,18 @@
 
 # ===================== ESSENTIAL FLAGS =====================
 #SBATCH --job-name=lerobot_train                # Override per run with: sbatch --job-name=...
-#SBATCH --partition=gpu                         # Standard non-preemptible GPU queue
+#SBATCH --partition=gpu-highvram                # Standard non-preemptible GPU queue
 #SBATCH --nodes=1                               # Single-node training
 #SBATCH --ntasks=1                              # Single Python process
 #SBATCH --cpus-per-task=8                       # Match > num_workers (8 CPUs for 6 workers)
 #SBATCH --mem=48G                               # Host CPU RAM (not GPU VRAM); tune via `seff`
 #SBATCH --time=08:00:00                         # Wall-clock limit (D-HH:MM:SS)
-#SBATCH --output=/work/pi_yourpi/%u/logs/%x_%j.out
-#SBATCH --error=/work/pi_yourpi/%u/logs/%x_%j.err
+#SBATCH --output=/work/pi_sup_umass_edu/%u/logs/%x_%j.out
+#SBATCH --error=/work/pi_sup_umass_edu/%u/logs/%x_%j.err
 
 # ===================== GPU SELECTION =======================
 #SBATCH --gpus=1                                # Or override with: --gpus=a100:1 / --gpus=l40s:1
-#SBATCH --constraint="sm_80&vram40"             # Ampere+ (for cu128) with >=40GB VRAM
+#SBATCH --constraint="bf16&vram40"             # Ampere+ (for cu128) with >=40GB VRAM
 
 # ===================== OPTIONAL FLAGS ======================
 # Uncomment defaults you always want, or pass them on the `sbatch` command line:
@@ -22,7 +22,7 @@
 ##SBATCH --mail-type=FAIL,END,TIME_LIMIT_80     # Email on failure, completion, or 80% time used
 ##SBATCH --mail-user=moke@umass.edu             # Optional; Unity defaults to your account email
 ##SBATCH --requeue                              # Only on gpu-preempt IF passing --resume=true
-##SBATCH --account=pi_yourpi                    # Only needed if you belong to multiple PI groups
+##SBATCH --account=pi_sup_umass_edu             # Only needed if you belong to multiple PI groups
 
 set -euo pipefail
 
