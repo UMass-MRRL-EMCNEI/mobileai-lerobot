@@ -19,22 +19,16 @@ To teleoperate the system with the cameras, run the following command:
 **Note:** If you are new or not confident with controlling the system, set `--robot.max_relative_target` to 5 to limit the robot's sensitivity. Use `null` to unrestrict movement.
 ```bash
 uv run lerobot-teleoperate \
---robot.type=mobileai_robot \
---robot.id=mobile_follower \
---robot.left_arm_ip_address=$LF_IP \
---robot.right_arm_ip_address=$RF_IP \
---robot.left_arm_config_file="$LF_CONFIG" \
---robot.right_arm_config_file="$RF_CONFIG" \
---robot.left_arm_max_relative_target=null \
---robot.right_arm_max_relative_target=null \
+--robot.type=mobileai_robot --robot.id=mobile_follower \
+--robot.left_arm_ip_address=$LF_IP --robot.right_arm_ip_address=$RF_IP \
+--robot.left_arm_config_file="$LF_CONFIG" --robot.right_arm_config_file="$RF_CONFIG" \
+--robot.left_arm_max_relative_target=null --robot.right_arm_max_relative_target=null \
 --robot.cameras="$CAMERA_CONFIG" \
---teleop.type=mobileai_leader_teleop \
---teleop.id=mobile_leader \
---teleop.left_arm_ip_address=$LL_IP \
---teleop.right_arm_ip_address=$RL_IP \
---teleop.left_arm_config_file="$LL_CONFIG" \
---teleop.right_arm_config_file="$RL_CONFIG" \
---display_data=true
+--teleop.type=mobileai_leader_teleop --teleop.id=mobile_leader \
+--teleop.left_arm_ip_address=$LL_IP --teleop.right_arm_ip_address=$RL_IP \
+--teleop.left_arm_config_file="$LL_CONFIG" --teleop.right_arm_config_file="$RL_CONFIG" \
+--display_data=true \
+--fps=30
 ```
 Run the above code with `--display_data=false` to hide camera and joint angle streams.
 
@@ -52,29 +46,25 @@ Ensure the above script prints the the HF username. On the Trossen laptop by def
 
 Record five episodes and upload your dataset to HF:
 ```bash
+ds_name="<dataset-name>" && \
 uv run lerobot-record \
---robot.type=mobileai_robot \
---robot.id=mobile_follower \
---robot.left_arm_ip_address=$LF_IP \
---robot.right_arm_ip_address=$RF_IP \
---robot.left_arm_config_file="$LF_CONFIG" \
---robot.right_arm_config_file="$RF_CONFIG" \
---robot.left_arm_max_relative_target=null \
---robot.right_arm_max_relative_target=null \
+--robot.type=mobileai_robot --robot.id=mobile_follower \
+--robot.left_arm_ip_address=$LF_IP --robot.right_arm_ip_address=$RF_IP \
+--robot.left_arm_config_file="$LF_CONFIG" --robot.right_arm_config_file="$RF_CONFIG" \
+--robot.left_arm_max_relative_target=null --robot.right_arm_max_relative_target=null \
 --robot.cameras="$CAMERA_CONFIG" \
---teleop.type=mobileai_leader_teleop \
---teleop.id=mobile_leader \
---teleop.left_arm_ip_address=$LL_IP \
---teleop.right_arm_ip_address=$RL_IP \
---teleop.left_arm_config_file="$LL_CONFIG" \
---teleop.right_arm_config_file="$RL_CONFIG" \
---display_data=true \
---dataset.repo_id=${HF_USER}/mobileai-dataset-name \
+--teleop.type=mobileai_leader_teleop --teleop.id=mobile_leader \
+--teleop.left_arm_ip_address=$LL_IP --teleop.right_arm_ip_address=$RL_IP \
+--teleop.left_arm_config_file="$LL_CONFIG" --teleop.right_arm_config_file="$RL_CONFIG" \
+--dataset.root=${HOME}/.cache/huggingface/lerobot/${HF_USER}/${ds_name} \
+--dataset.repo_id=${HF_USER}/${ds_name} \
 --dataset.episode_time_s=60 \
 --dataset.reset_time_s=60 \
---dataset.num_episodes=5 \
+--dataset.num_episodes=10 \
 --dataset.push_to_hub=true \
---dataset.single_task="Briefly define task (e.g. Pick and place the object)"
+--dataset.single_task="Briefly define task (e.g. Pick and place the object)" \
+--dataset.num_image_writer_threads_per_camera=8 \
+--display_data=true
 ```
 * resume 
 * troubleshoot unstable rps with image writer threads
@@ -122,13 +112,55 @@ uv run lerobot-replay \
 
 ```bash
 uv run lerobot-train \
---dataset.repo_id=${HF_USER}/mobileai-dataset-name_20260714_152720 \
+--dataset.repo_id=${HF_USER}/${ds_name} \
 --policy.type=act \
---output_dir=outputs/train/act_trossen_ai_mobile_test \
---job_name=act_trossen_ai_mobile_test \
+--output_dir=outputs/train/act_pnp-blcb-1p1o \
+--job_name=act_pnp-blcb-1p1o \
 --policy.device=cuda \
---policy.repo_id=${HF_USER}/mobileai_my_policy \
+--policy.repo_id=${HF_USER}/act_pnp-blcb-1p1o \
 --wandb.enable=false
 ```
 
-## Policy Evaluation
+## Policy Inference
+```bash
+uv run lerobot-rollout \
+--robot.type=mobileai_robot --robot.id=mobile_follower \
+--robot.left_arm_ip_address=$LF_IP --robot.right_arm_ip_address=$RF_IP \
+--robot.left_arm_config_file="$LF_CONFIG" --robot.right_arm_config_file="$RF_CONFIG" \
+--robot.left_arm_max_relative_target=null --robot.right_arm_max_relative_target=null \
+--robot.min_time_to_move_multiplier=6.0 \
+--robot.cameras="$CAMERA_CONFIG" \
+--display_data=true \
+--strategy.type=base \
+--policy.path=outputs/train/act_default_pnp-cube-1p3o-newlight/checkpoints/last/pretrained_model \
+--task="Place the blue cube in the black bowl." \
+--interactive=true
+```
+
+### Asynchronous Inference
+
+Launch the policy client first:
+```bash
+uv run python -m lerobot.async_inference.policy_server \
+--host=127.0.0.1 \
+--port=8080
+```
+
+In a separate terminal, launch the robot client:
+```bash
+uv run python -m lerobot.async_inference.robot_client \
+--server_address=127.0.0.1:8080 \
+--robot.type=mobileai_robot --robot.id=mobile_follower \
+--robot.left_arm_ip_address=$LF_IP --robot.right_arm_ip_address=$RF_IP \
+--robot.left_arm_config_file="$LF_CONFIG" --robot.right_arm_config_file="$RF_CONFIG" \
+--robot.left_arm_max_relative_target= --robot.right_arm_max_relative_target=0.5 \
+--robot.cameras="$CAMERA_CONFIG" \
+--task="Place the blue cube in the black bowl." \
+--policy_type=act \
+--pretrained_name_or_path=outputs/train/act_default_pnp-cube-1p3o-newlight/checkpoints/last/pretrained_model \
+--policy_device=cuda \
+--actions_per_chunk=50 \
+--chunk_size_threshold=0.5 \
+--aggregate_fn_name=weighted_average \
+--debug_visualize_queue_size=true
+```

@@ -46,7 +46,7 @@ joint_characteristics:
     friction_constant_term: 10
     friction_coulomb_coef: 0
     friction_viscous_coef: 103.06116485595703
-    position_offset: 0
+    position_offset: -0.005
 modes:
   - idle
   - idle

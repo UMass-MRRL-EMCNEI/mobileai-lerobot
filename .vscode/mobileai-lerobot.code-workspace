@@ -13,5 +13,7 @@
 			"path": "../../lerobot_trossen_packages/lerobot_trossen/packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"python.defaultInterpreterPath": "/home/trossen-ai/mobileai-lerobot/.venv/bin/python"
+	}
 }

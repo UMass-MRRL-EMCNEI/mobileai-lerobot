@@ -1,0 +1,91 @@
+# Remote policy server configuration for the 16-dim Mobile AI SmolVLA checkpoint.
+# Supports both plain chunk inference and guided RTC on the local GPU or a remote workstation.
+#
+# Use `scripts/remote_server_mobileai.py` to start the server; it automatically patches
+# stale `observation.state.shape: [6]` metadata in a temporary /tmp copy without modifying
+# your saved checkpoint on disk.
+
+deployment: mobileai_smolvla
+model:
+  repo_or_path: outputs/train/smolvla_l3r2_acbag-slidelift-pick/checkpoints/last/pretrained_model
+  revision: null
+  device: cuda
+execution:
+  supported_modes: [chunk, rtc_guided]
+  action_fps: 30.0
+  rtc:
+    enabled: true
+    mode: guided
+    execution_horizon: 10
+    max_guidance_weight: 10.0
+    prefix_attention_schedule: EXP
+  action_deadline_s: 5.0
+  idle_timeout_s: 10.0
+  warmup_calls: 2
+language:
+  enabled: false
+  deadline_s: 60.0
+zenoh:
+  mode: peer
+  listen_endpoints: [tcp/127.0.0.1:7447]
+semantics: mobileai-wxai-16d-v1
+robot_type: mobileai_robot
+features:
+  - name: observation.state
+    shape: [16]
+    dtype: float32
+    names:
+      - left_joint_0.pos
+      - left_joint_1.pos
+      - left_joint_2.pos
+      - left_joint_3.pos
+      - left_joint_4.pos
+      - left_joint_5.pos
+      - left_left_carriage_joint.pos
+      - right_joint_0.pos
+      - right_joint_1.pos
+      - right_joint_2.pos
+      - right_joint_3.pos
+      - right_joint_4.pos
+      - right_joint_5.pos
+      - right_left_carriage_joint.pos
+      - base_x_vel.pos
+      - base_theta_vel.pos
+    semantics: mobileai-wxai-16d-v1
+  - name: observation.images.camera1
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-high-v1
+  - name: observation.images.camera2
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-right-wrist-v1
+  - name: observation.images.camera3
+    shape: [480, 640, 3]
+    dtype: uint8
+    kind: rgb
+    semantics: rgb-left-wrist-v1
+action_feature:
+  name: action
+  shape: [16]
+  dtype: float32
+  names:
+    - left_joint_0.pos
+    - left_joint_1.pos
+    - left_joint_2.pos
+    - left_joint_3.pos
+    - left_joint_4.pos
+    - left_joint_5.pos
+    - left_left_carriage_joint.pos
+    - right_joint_0.pos
+    - right_joint_1.pos
+    - right_joint_2.pos
+    - right_joint_3.pos
+    - right_joint_4.pos
+    - right_joint_5.pos
+    - right_left_carriage_joint.pos
+    - base_x_vel.pos
+    - base_theta_vel.pos
+  semantics: mobileai-wxai-16d-v1

@@ -10,4 +10,9 @@ wheels/
 .venv
 
 # VS Code
-.vscode/
+.vscode
+
+# Lerobot outputs
+outputs
+~
+logs
