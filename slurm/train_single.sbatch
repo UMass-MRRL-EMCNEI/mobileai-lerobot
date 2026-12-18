@@ -9,7 +9,6 @@
 #SBATCH --mem=48G                               # Host CPU RAM (not GPU VRAM); tune via `seff`
 #SBATCH --time=08:00:00                         # Wall-clock limit (D-HH:MM:SS)
 #SBATCH --output=/work/pi_sup_umass_edu/%u/logs/%x_%j.out
-#SBATCH --error=/work/pi_sup_umass_edu/%u/logs/%x_%j.err
 
 # ===================== GPU SELECTION =======================
 #SBATCH --gpus=1                                # Or override with: --gpus=a100:1 / --gpus=l40s:1
@@ -64,6 +63,7 @@ else
     --num_workers=6
     --wandb.enable=false
     --policy.push_to_hub=false
+    --dataset.video_backend=pyav
     "$@"
   )
 fi

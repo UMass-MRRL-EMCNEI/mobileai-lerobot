@@ -154,7 +154,7 @@ export ds_name="acbag-slidelift-pick"
 export pol_name="act_${ds_name}_200"
 sbatch \
 --job-name="${pol_name}" \
---partition=gpu-preepmt-highvram \
+--partition=gpu-preempt-highvram \
 --qos=short \
 --time=00:30:00 \
 --gpus=a100:1 \
@@ -162,8 +162,32 @@ slurm/train_single.sbatch \
 --policy.type=act \
 --batch_size=8 \
 --steps=200 \
---save_freq=100
+--save_freq=100 \
+--log_freq=50
 ```
+
+For Pi-0:
+```bash
+sbatch \
+--job-name="${pol_name}" \
+--partition=gpu-preempt-highvram \
+--qos=short \
+--time=00:30:00 \
+--gpus=a100:1 \
+--mem=64G \
+slurm/train_single.sbatch \
+--policy.type=pi0 \
+--policy.pretrained_path=lerobot/pi0_base \
+--policy.dtype=bfloat16 \
+--policy.gradient_checkpointing=true \
+--policy.freeze_vision_encoder=true \
+--policy.train_expert_only=false \
+--batch_size=32 \
+--steps=200 \
+--save_freq=100 \
+--log_freq=50
+```
+
 
 ## Policy Inference
 ```bash
